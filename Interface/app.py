@@ -1,7 +1,10 @@
+from pathlib import Path
+
 import customtkinter as ctk
 from tkinter import filedialog
 from exportation import Exportation
 from Interface.formulaire import Formulaire
+from Interface.jeu import FenetreJeu
 from Interface.resultats import Resultats
 from chargeur_donnees import ChargeurDonnees
 from risk_calculator import CalculateurRisque
@@ -46,6 +49,20 @@ class App (ctk.CTk):
             self.left_panel, text="Exporter le rapport", state="disabled"
         )
         self.bouton_export.grid(column=0, padx=20, pady=10)
+
+        self.fenetre_jeu = None
+        ctk.CTkButton(
+            self.left_panel, text="Jouer", command=self.ouvrir_jeu
+        ).grid(column=0, padx=20, pady=10)
+
+    def ouvrir_jeu(self):
+        if self.fenetre_jeu is not None and self.fenetre_jeu.winfo_exists():
+            self.fenetre_jeu.lift()
+            return
+
+        dossier_photos = Path(__file__).resolve().parents[1] / "photos_secteurs"
+        secteurs = self.donnees["secteur"].dropna().unique()
+        self.fenetre_jeu = FenetreJeu(self, dossier_photos, secteurs)
 
     #fonction d'analyse du scénario
     def analyser(self, scenario):
