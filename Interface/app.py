@@ -30,16 +30,15 @@ class App (ctk.CTk):
         self.grid_rowconfigure(0, weight=1)
 
 
-        #Création des figures
-        graphiques = Graphiques(donnees)
+        # Chaque méthode crée la figure Matplotlib de son onglet.
         figures = {
-            "Jour × heure": graphiques.carte_chaleur(),
-            "Par heure": graphiques.par_heure(),
-            "Par secteur": graphiques.par_secteur(),
-            "Par lieu": graphiques.par_lieu(),
-            "Par âge": graphiques.par_age(),
+            "Jour × heure": self.graphiques.carte_chaleur(),
+            "Par heure": self.graphiques.par_heure(),
+            "Par secteur": self.graphiques.par_secteur(),
+            "Par lieu": self.graphiques.par_lieu(),
+            "Par âge": self.graphiques.par_age(),
         }
-
+        
         #Création des panneau formulaire et résultats
         self.left_panel = Formulaire(self, on_analyser=self.analyser)
         self.right_panel  = Resultats(self, figures)     

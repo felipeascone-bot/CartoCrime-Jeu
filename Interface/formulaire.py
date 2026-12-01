@@ -66,13 +66,7 @@ class Formulaire(ctk.CTkFrame):
         }
 
         # Retourne les choix du joueur.
-        return {
-            "secteur": self.secteur.get(),
-            "jour_semaine": JOURS.index(self.jour.get()),
-            "heure": int(self.heure.get()),
-            "age": age,
-            "sexe": SEXES[self.sexe.get()],
-        }
+        return scenario
 
     def _clic(self):
         # Au clic sur Analyser, lit les choix puis lance l'analyse.

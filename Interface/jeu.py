@@ -5,8 +5,9 @@ from time import monotonic
 import customtkinter as ctk
 from PIL import Image, ImageOps
 import csv
-from constantes import JOURS, SEXES
+from constantes import JOURS, SEXES 
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+FICHIERS_SCORES = Path.home() / "CartoCrimeGuesser_scores.csv"
 
 class FenetreJeu(ctk.CTkToplevel):
     """Affiche les deux photos d'un secteur pendant une manche."""
@@ -134,7 +135,7 @@ class FenetreJeu(ctk.CTkToplevel):
             self.afficher_choix_faciles()
         else:
             self.afficher_choix_difficile()
-            self.actualiser_chrono()
+        self.actualiser_chrono()
         
     def afficher_photo(self, numero):
         self.vue.configure(image=self.photos[numero], text="")
@@ -170,7 +171,7 @@ class FenetreJeu(ctk.CTkToplevel):
     def afficher_choix_difficile(self):
         # Regroupe les contrôles du mode difficile pour les masquer en fin de manche.
         self.choix_difficile = ctk.CTkFrame(self)
-        self.choix_difficile.pack(pady=8)
+        self.choix_difficile.pack(side="bottom", before=self.vue, pady=8)
 
         # Le joueur entre l’indice CartoCrime qu’il pense avoir trouvé.
         self.saisie_indice = ctk.CTkEntry(
@@ -195,7 +196,7 @@ class FenetreJeu(ctk.CTkToplevel):
 
         self.message_indice = ctk.CTkLabel(self.choix_difficile, text="")
         # Réserve la place du champ de réponse avant de placer la photo.
-        self.choix_difficile.pack(side="bottom", before=self.vue, pady=8)
+        self.message_indice.pack()
 
     def verifier_indice(self):
         # Convertit les deux écritures possibles en nombre décimal.
@@ -211,13 +212,15 @@ class FenetreJeu(ctk.CTkToplevel):
             return
 
         # Compare la réponse à l’indice affiché au joueur, arrondi au centième.
-        cible = round(self.resultat.indice, 2)
+        cible = self.resultat.indice
         ecart = abs(estimation - cible)
         precision = max(0, 1 - ecart / 0.50)
 
         # Combine la précision et le temps restant pour donner jusqu’à 1000 points.
         secondes = max(0, min(60, self.fin - monotonic()))
-        points = round(1000 * precision * (secondes + 2) / 60)
+        # Deux secondes de grâce pour taper, puis la précision ajuste le score.
+        temps_bonifie = min(60, secondes + 2)
+        points = round(1000 * precision * temps_bonifie / 60) if secondes > 0 else 0
         self.score += points
 
         # Arrête le chrono et ferme les contrôles de la manche.
@@ -260,24 +263,14 @@ class FenetreJeu(ctk.CTkToplevel):
         # Une bonne réponse rapporte la fraction des 60 secondes restantes.
         categorie = self.resultat.categorie
         bonne_reponse = choix == categorie
-        points = round(1000 * (temps_restant + 1) / 60) if bonne_reponse else 0
+        # Une bonne réponse dans la première seconde vaut 1000 points.
+        temps_bonifie = min(60, temps_restant + 1)
+        points = round(1000 * temps_bonifie / 60) if bonne_reponse and temps_restant > 0 else 0
         self.score += points
 
         verdict = "Bonne réponse !" if bonne_reponse else "Raté !"
         # Affiche le résultat sur un fond sombre au centre de la fenêtre.
-        self.panneau_resultat = ctk.CTkLabel(
-            self,
-            text=f"{verdict}\n{self.secteur} · Risque {self.resultat.categorie}\n"
-                 f"+{points} points · Total : {self.score}",
-            font=ctk.CTkFont(size=30, weight="bold"),
-            text_color="white",
-            fg_color="#202020",
-            corner_radius=16,
-            padx=32,
-            pady=20,
-        )
-        self.panneau_resultat.place(relx=0.5, rely=0.5, anchor="center")
-        self.afficher_bouton_manche()
+        self.afficher_resultat(verdict, points)
 
     def terminer(self, message):
         self.vue.configure(image=None, text=message)
@@ -300,7 +293,7 @@ class FenetreJeu(ctk.CTkToplevel):
             return
         
         self.bouton_carte.pack_forget()
-                
+
         # Retire le résultat et les anciennes photos avant le nouveau tirage.
         self.bouton_manche.place_forget()
         if self.panneau_resultat is not None:
@@ -342,11 +335,10 @@ class FenetreJeu(ctk.CTkToplevel):
         self.panneau_resultat.place(relx=0.5, rely=0.5, anchor="center")
         self.bouton_carte.pack(side="left", padx=8)
         self.afficher_bouton_manche()
-        self.bouton_carte.pack(side="left", padx=8)
 
     def afficher_classement(self):
         # Relit les scores sauvegardés à chaque ouverture.
-        chemin = Path.home() / "CartoCrimeGuesser_scores.csv"
+        chemin = FICHIERS_SCORES
         scores = []
         if chemin.is_file():
             with chemin.open("r", newline="", encoding="utf-8") as fichier:
@@ -384,7 +376,7 @@ class FenetreJeu(ctk.CTkToplevel):
             return
 
         # Ajoute une ligne au CSV pour chaque partie difficile enregistrée.
-        chemin = Path.home() / "CartoCrimeGuesser_scores.csv"
+        chemin = FICHIERS_SCORES
         with chemin.open("a", newline="", encoding="utf-8") as fichier:
             auteur = csv.writer(fichier)
             if fichier.tell() == 0:
