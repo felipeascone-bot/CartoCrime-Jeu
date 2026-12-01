@@ -51,18 +51,33 @@ class App (ctk.CTk):
         self.bouton_export.grid(column=0, padx=20, pady=10)
 
         self.fenetre_jeu = None
-        ctk.CTkButton(
+        self.bouton_jouer = ctk.CTkButton(
             self.left_panel, text="Jouer", command=self.ouvrir_jeu
-        ).grid(column=0, padx=20, pady=10)
+        )
+        self.bouton_jouer.grid(column=0, padx=20, pady=10)
+
+        # Relie le curseur au bouton et applique la règle dès le démarrage.
+        self.left_panel.on_heure_change = self.actualiser_bouton_jouer
+        self.actualiser_bouton_jouer(int(self.left_panel.heure.get()))
+
+    def actualiser_bouton_jouer(self, heure):
+        # Le jeu est disponible de 6 h à 18 h inclusivement.
+        etat = "normal" if 6 <= heure <= 18 else "disabled"
+        self.bouton_jouer.configure(state=etat)
 
     def ouvrir_jeu(self):
         if self.fenetre_jeu is not None and self.fenetre_jeu.winfo_exists():
             self.fenetre_jeu.lift()
             return
 
+        # Lit les choix au moment du clic et arrête si l'âge est invalide.
+        parametres = self.left_panel.lire_scenario()
+        if parametres is None:
+            return
+
         dossier_photos = Path(__file__).resolve().parents[1] / "photos_secteurs"
         secteurs = self.donnees["secteur"].dropna().unique()
-        self.fenetre_jeu = FenetreJeu(self, dossier_photos, secteurs)
+        self.fenetre_jeu = FenetreJeu(self, dossier_photos, secteurs, self.calculateur, parametres)
 
     #fonction d'analyse du scénario
     def analyser(self, scenario):

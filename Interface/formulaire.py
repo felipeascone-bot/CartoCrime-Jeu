@@ -9,6 +9,8 @@ class Formulaire(ctk.CTkFrame):
         super().__init__(master, corner_radius=15)
         self.rangee = 2
         self.on_analyser = on_analyser
+        # L'application pourra réagir aux changements d'heure.
+        self.on_heure_change = None
 
         #Création des champs d'entrées
         ctk.CTkLabel(self, text="Scénario",  font = ("Segoe UI", 20, "bold")).grid(row = 1, column = 0, pady =(10, 0) )
@@ -38,9 +40,11 @@ class Formulaire(ctk.CTkFrame):
     #mise a jour de l'heure afficher lorsque glisse le slider.
     def _maj_heure(self, valeur):
         self.label_heure.configure(text=f"Heure : {int(valeur)}h")
+        if self.on_heure_change is not None:
+            self.on_heure_change(int(valeur))
 
     #Bouton d'entrée des paramètres
-    def _clic(self):
+    def lire_scenario(self):
         #Validation des paramètres
         try:
             age = int(self.age.get())
@@ -61,7 +65,20 @@ class Formulaire(ctk.CTkFrame):
             "sexe": SEXES[self.sexe.get()],       # "F"
         }
 
-        self.on_analyser(scenario)
+        # Retourne les choix du joueur.
+        return {
+            "secteur": self.secteur.get(),
+            "jour_semaine": JOURS.index(self.jour.get()),
+            "heure": int(self.heure.get()),
+            "age": age,
+            "sexe": SEXES[self.sexe.get()],
+        }
+
+    def _clic(self):
+        # Au clic sur Analyser, lit les choix puis lance l'analyse.
+        scenario = self.lire_scenario()
+        if scenario is not None:
+            self.on_analyser(scenario)
 
     #fonctions pour afficher les champs
     def _ajouter_champ(self, titre, widget):
